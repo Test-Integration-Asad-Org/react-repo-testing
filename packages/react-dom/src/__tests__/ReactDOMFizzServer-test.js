@@ -6505,6 +6505,14 @@ describe('ReactDOMFizzServer', () => {
     await clientAct(() => {
       ReactDOMClient.hydrateRoot(container, <App />);
     });
+    if (gate('disableSetStateInRenderOnMount')) {
+      assertConsoleErrorDev([
+        'A component (`Form`) called setState in render on initial mount. ' +
+          'This behavior is deprecated. To locate the bad setState() call, ' +
+          'follow the stack trace as described in https://react.dev/link/setstate-in-render\n' +
+          '    in App (at **)',
+      ]);
+    }
     expect(childRef.current).toBe(child);
   });
 

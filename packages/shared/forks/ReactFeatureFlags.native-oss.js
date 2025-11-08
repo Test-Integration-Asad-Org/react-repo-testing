@@ -77,6 +77,7 @@ export const enableFragmentRefsScrollIntoView: boolean = false;
 export const enableFragmentRefsInstanceHandles: boolean = false;
 
 export const enableInternalInstanceMap: boolean = false;
+export const disableSetStateInRenderOnMount = false;
 
 // Profiling Only
 export const enableProfilerTimer: boolean = __PROFILE__;
