@@ -80,7 +80,14 @@ import {
   higherEventPriority,
 } from './ReactEventPriorities';
 import {readContext, checkIfContextChanged} from './ReactFiberNewContext';
-import {HostRoot, CacheComponent, HostComponent} from './ReactWorkTags';
+import {
+  HostRoot,
+  CacheComponent,
+  HostComponent,
+  FunctionComponent,
+  ForwardRef,
+  SimpleMemoComponent,
+} from './ReactWorkTags';
 import {
   LayoutStatic as LayoutStaticEffect,
   Passive as PassiveEffect,
@@ -342,6 +349,33 @@ function checkDepsAreArrayDev(deps: mixed): void {
         currentHookNameInDev,
         typeof deps,
       );
+    }
+  }
+}
+
+let didWarnAboutRenderUpdateOnMount;
+if (__DEV__) {
+  didWarnAboutRenderUpdateOnMount = new Set<string>();
+}
+
+function warnAboutRenderUpdateOnMountInDEV(fiber: Fiber) {
+  if (__DEV__) {
+    switch (fiber.tag) {
+      case FunctionComponent:
+      case ForwardRef:
+      case SimpleMemoComponent: {
+        const componentName = getComponentNameFromFiber(fiber) || 'Unknown';
+        // Dedupe by the rendering component because it's the one that needs to be fixed.
+        if (!didWarnAboutRenderUpdateOnMount.has(componentName)) {
+          didWarnAboutRenderUpdateOnMount.add(componentName);
+          console.error(
+            'A component (`%s`) called setState in render on initial mount. This behavior is deprecated. To locate the bad setState() call, ' +
+              'follow the stack trace as described in https://react.dev/link/setstate-in-render',
+            componentName,
+          );
+        }
+        break;
+      }
     }
   }
 }
@@ -3584,6 +3618,11 @@ function dispatchReducerAction<S, A>(
 
   if (isRenderPhaseUpdate(fiber)) {
     enqueueRenderPhaseUpdate(queue, update);
+    if (__DEV__) {
+      if (fiber.alternate === null) {
+        warnAboutRenderUpdateOnMountInDEV(fiber);
+      }
+    }
   } else {
     const root = enqueueConcurrentHookUpdate(fiber, queue, update, lane);
     if (root !== null) {
@@ -3644,6 +3683,11 @@ function dispatchSetStateInternal<S, A>(
 
   if (isRenderPhaseUpdate(fiber)) {
     enqueueRenderPhaseUpdate(queue, update);
+    if (__DEV__) {
+      if (fiber.alternate === null) {
+        warnAboutRenderUpdateOnMountInDEV(fiber);
+      }
+    }
   } else {
     const alternate = fiber.alternate;
     if (

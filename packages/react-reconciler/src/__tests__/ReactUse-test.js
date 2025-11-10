@@ -1280,6 +1280,14 @@ describe('ReactUse', () => {
         'Creating promises inside a Client Component or hook is not yet supported, ' +
         'except via a Suspense-compatible library or framework.\n' +
         '    in App (at **)',
+      ...(gate('disableSetStateInRenderOnMount')
+        ? [
+            'A component (`Async`) called setState in render on initial mount. ' +
+              'This behavior is deprecated. To locate the bad setState() call, ' +
+              'follow the stack trace as described in https://react.dev/link/setstate-in-render\n' +
+              '    in App (at **)',
+          ]
+        : []),
       'A component was suspended by an uncached promise. ' +
         'Creating promises inside a Client Component or hook is not yet supported, ' +
         'except via a Suspense-compatible library or framework.\n' +
